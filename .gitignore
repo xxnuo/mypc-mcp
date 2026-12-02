@@ -1,5 +1,5 @@
 dist/
 node_modules/
-mypc-mcp
-mypc-mcp.exe
+/mypc-mcp
+/mypc-mcp.exe
 .tmp/

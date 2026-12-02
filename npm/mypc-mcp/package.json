@@ -1,0 +1,31 @@
+{
+  "name": "mypc-mcp",
+  "version": "0.1.0",
+  "description": "Cross-platform Pi-aligned MCP server for operating local files and shell",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xxnuo/mypc-mcp.git"
+  },
+  "homepage": "https://github.com/xxnuo/mypc-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/xxnuo/mypc-mcp/issues"
+  },
+  "bin": {
+    "mypc-mcp": "./bin/mypc-mcp.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "mypc-mcp-linux-x64": "0.1.0",
+    "mypc-mcp-linux-arm64": "0.1.0",
+    "mypc-mcp-darwin-x64": "0.1.0",
+    "mypc-mcp-darwin-arm64": "0.1.0",
+    "mypc-mcp-win32-x64": "0.1.0",
+    "mypc-mcp-win32-arm64": "0.1.0"
+  }
+}
