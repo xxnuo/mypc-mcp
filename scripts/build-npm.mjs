@@ -58,7 +58,7 @@ for (const target of TARGETS) {
   }
 
   const platformPkg = {
-    name: `mypc-mcp-${target.dir}`,
+    name: `@xxn6141/mypc-mcp-${target.dir}`,
     version,
     description: `Platform binary for mypc-mcp (${target.dir})`,
     license: mainPkgJson.license || "MIT",
@@ -81,7 +81,7 @@ const assembledMainPkg = {
   ...mainPkgJson,
   version,
   optionalDependencies: Object.fromEntries(
-    TARGETS.map((t) => [`mypc-mcp-${t.dir}`, version])
+    TARGETS.map((t) => [`@xxn6141/mypc-mcp-${t.dir}`, version])
   ),
 };
 fs.writeFileSync(path.join(distMainDir, "package.json"), JSON.stringify(assembledMainPkg, null, 2) + "\n");

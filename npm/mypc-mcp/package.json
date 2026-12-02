@@ -21,11 +21,11 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "mypc-mcp-linux-x64": "0.1.0",
-    "mypc-mcp-linux-arm64": "0.1.0",
-    "mypc-mcp-darwin-x64": "0.1.0",
-    "mypc-mcp-darwin-arm64": "0.1.0",
-    "mypc-mcp-win32-x64": "0.1.0",
-    "mypc-mcp-win32-arm64": "0.1.0"
+    "@xxn6141/mypc-mcp-linux-x64": "0.1.0",
+    "@xxn6141/mypc-mcp-linux-arm64": "0.1.0",
+    "@xxn6141/mypc-mcp-darwin-x64": "0.1.0",
+    "@xxn6141/mypc-mcp-darwin-arm64": "0.1.0",
+    "@xxn6141/mypc-mcp-win32-x64": "0.1.0",
+    "@xxn6141/mypc-mcp-win32-arm64": "0.1.0"
   }
 }

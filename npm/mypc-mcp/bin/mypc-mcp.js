@@ -6,12 +6,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const PLATFORM_PACKAGES = {
-  "linux-x64": "mypc-mcp-linux-x64",
-  "linux-arm64": "mypc-mcp-linux-arm64",
-  "darwin-x64": "mypc-mcp-darwin-x64",
-  "darwin-arm64": "mypc-mcp-darwin-arm64",
-  "win32-x64": "mypc-mcp-win32-x64",
-  "win32-arm64": "mypc-mcp-win32-arm64",
+  "linux-x64": "@xxn6141/mypc-mcp-linux-x64",
+  "linux-arm64": "@xxn6141/mypc-mcp-linux-arm64",
+  "darwin-x64": "@xxn6141/mypc-mcp-darwin-x64",
+  "darwin-arm64": "@xxn6141/mypc-mcp-darwin-arm64",
+  "win32-x64": "@xxn6141/mypc-mcp-win32-x64",
+  "win32-arm64": "@xxn6141/mypc-mcp-win32-arm64",
 };
 
 function resolveBinaryPath() {

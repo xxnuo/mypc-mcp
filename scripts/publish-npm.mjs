@@ -17,7 +17,7 @@ if (!fs.existsSync(platformsDir) || !fs.existsSync(mainDir)) {
 const dryRun = process.argv.includes("--dry-run");
 const provenance = process.argv.includes("--provenance") || process.env.GITHUB_ACTIONS === "true";
 
-const publishArgs = ["publish", "--access", "public", "--no-git-checks"];
+const publishArgs = ["publish", "--access", "public"];
 if (provenance) {
   publishArgs.push("--provenance");
 }
@@ -34,9 +34,9 @@ if (!publishEnv.NODE_AUTH_TOKEN) {
 for (const entry of fs.readdirSync(platformsDir).sort()) {
   const pkgDir = path.join(platformsDir, entry);
   if (!fs.statSync(pkgDir).isDirectory()) continue;
-  console.log(`Publishing mypc-mcp-${entry}${dryRun ? " (dry-run)" : ""}...`);
-  execFileSync("pnpm", publishArgs, { cwd: pkgDir, stdio: "inherit", env: publishEnv });
+  console.log(`Publishing @xxn6141/mypc-mcp-${entry}${dryRun ? " (dry-run)" : ""}...`);
+  execFileSync("npm", publishArgs, { cwd: pkgDir, stdio: "inherit", env: publishEnv });
 }
 
 console.log(`Publishing mypc-mcp${dryRun ? " (dry-run)" : ""}...`);
-execFileSync("pnpm", publishArgs, { cwd: mainDir, stdio: "inherit", env: publishEnv });
+execFileSync("npm", publishArgs, { cwd: mainDir, stdio: "inherit", env: publishEnv });
