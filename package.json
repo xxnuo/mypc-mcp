@@ -1,0 +1,11 @@
+{
+  "name": "mypc-mcp-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "test": "go test -race -v ./...",
+    "build:npm": "node scripts/build-npm.mjs",
+    "publish:npm": "node scripts/publish-npm.mjs"
+  }
+}

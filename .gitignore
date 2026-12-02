@@ -1,0 +1,5 @@
+dist/
+node_modules/
+mypc-mcp
+mypc-mcp.exe
+.tmp/
