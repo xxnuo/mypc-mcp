@@ -12,7 +12,7 @@
     "url": "https://github.com/xxnuo/mypc-mcp/issues"
   },
   "bin": {
-    "mypc-mcp": "./bin/mypc-mcp.js"
+    "mypc-mcp": "bin/mypc-mcp.js"
   },
   "files": [
     "bin"
