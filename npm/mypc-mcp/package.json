@@ -1,6 +1,6 @@
 {
   "name": "mypc-mcp",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Cross-platform Pi-aligned MCP server for operating local files and shell",
   "license": "MIT",
   "repository": {
@@ -22,11 +22,11 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "@xxn6141/mypc-mcp-linux-x64": "0.1.2",
-    "@xxn6141/mypc-mcp-linux-arm64": "0.1.2",
-    "@xxn6141/mypc-mcp-darwin-x64": "0.1.2",
-    "@xxn6141/mypc-mcp-darwin-arm64": "0.1.2",
-    "@xxn6141/mypc-mcp-win32-x64": "0.1.2",
-    "@xxn6141/mypc-mcp-win32-arm64": "0.1.2"
+    "@xxn6141/mypc-mcp-linux-x64": "0.1.3",
+    "@xxn6141/mypc-mcp-linux-arm64": "0.1.3",
+    "@xxn6141/mypc-mcp-darwin-x64": "0.1.3",
+    "@xxn6141/mypc-mcp-darwin-arm64": "0.1.3",
+    "@xxn6141/mypc-mcp-win32-x64": "0.1.3",
+    "@xxn6141/mypc-mcp-win32-arm64": "0.1.3"
   }
 }

@@ -89,7 +89,7 @@ func New(opts Options) (*mcp.Server, error) {
 
 	ver := opts.Version
 	if ver == "" {
-		ver = "0.1.2"
+		ver = "0.1.3"
 	}
 
 	srv := mcp.NewServer(&mcp.Implementation{

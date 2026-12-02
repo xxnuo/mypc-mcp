@@ -19,7 +19,7 @@ import (
 	"github.com/xxnuo/mypc-mcp/internal/server"
 )
 
-var version = "0.1.2"
+var version = "0.1.3"
 
 func main() {
 	log.SetOutput(os.Stderr)
