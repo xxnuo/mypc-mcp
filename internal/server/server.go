@@ -21,6 +21,7 @@ type Options struct {
 	EnabledTools                []string
 	WorkspaceFile               string
 	DisableWorkspacePersistence bool
+	ConfirmDestructive          bool
 }
 
 // ParseToolsFlag splits and validates a comma-separated list of tool names.
@@ -101,9 +102,10 @@ func New(opts Options) (*mcp.Server, error) {
 	RegisterPrompts(srv, absBase, enabled)
 
 	cfg := tools.Config{
-		BaseDir:    absBase,
-		ShellMode:  shellMode,
-		Workspaces: wsStore,
+		BaseDir:            absBase,
+		ShellMode:          shellMode,
+		Workspaces:         wsStore,
+		ConfirmDestructive: opts.ConfirmDestructive,
 	}
 
 	for _, name := range enabled {

@@ -27,7 +27,7 @@ func RegisterWrite(srv *mcp.Server, cfg Config) {
 		Annotations: &mcp.ToolAnnotations{
 			Title:           "Write File",
 			ReadOnlyHint:    false,
-			DestructiveHint: boolPtr(true),
+			DestructiveHint: boolPtr(cfg.ConfirmDestructive),
 			IdempotentHint:  true,
 			OpenWorldHint:   boolPtr(false),
 		},

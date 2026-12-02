@@ -100,6 +100,7 @@ npx -y mypc-mcp --http 127.0.0.1:8080 --token your-secret-token
 | `--shell` | `builtin` | Shell 后端：`builtin`（内置纯 Go Bash）或 `native`（系统原生 Shell） |
 | `--http` | 空（`stdio` 模式） | 启用 Streamable HTTP 监听地址，如 `127.0.0.1:8080` |
 | `--token` | 空 | `--http` 模式下的可选 Bearer 鉴权 Token |
+| `--confirm-destructive` | `false` | 开启后将 `write` 与 `bash` 标为 `destructiveHint=true`，提示客户端弹窗确认 |
 | `--version` | `false` | 打印版本号并退出 |
 
 ## 开发与发布

@@ -54,15 +54,22 @@ func TestServerDefaultAllEightToolsAndFiltering(t *testing.T) {
 		if tool.Title == "" || tool.Annotations == nil {
 			t.Fatalf("tool %s missing Title or Annotations", tool.Name)
 		}
+		if tool.Annotations.DestructiveHint == nil || *tool.Annotations.DestructiveHint {
+			t.Fatalf("expected tool %s to have explicit destructiveHint=false by default, got %v", tool.Name, tool.Annotations.DestructiveHint)
+		}
+		if tool.Annotations.OpenWorldHint == nil || *tool.Annotations.OpenWorldHint {
+			t.Fatalf("expected tool %s to have explicit openWorldHint=false by default, got %v", tool.Name, tool.Annotations.OpenWorldHint)
+		}
 	}
-	if !toolMap["read"].Annotations.ReadOnlyHint {
-		t.Fatalf("expected read.Annotations.ReadOnlyHint == true")
+	for _, ro := range []string{"read", "grep", "find", "ls"} {
+		if !toolMap[ro].Annotations.ReadOnlyHint {
+			t.Fatalf("expected %s.Annotations.ReadOnlyHint == true", ro)
+		}
 	}
-	if toolMap["bash"].Annotations.ReadOnlyHint {
-		t.Fatalf("expected bash.Annotations.ReadOnlyHint == false")
-	}
-	if toolMap["workspace"].Annotations.ReadOnlyHint {
-		t.Fatalf("expected workspace.Annotations.ReadOnlyHint == false")
+	for _, rw := range []string{"workspace", "write", "edit", "bash"} {
+		if toolMap[rw].Annotations.ReadOnlyHint {
+			t.Fatalf("expected %s.Annotations.ReadOnlyHint == false", rw)
+		}
 	}
 
 	sort.Strings(got)
@@ -156,5 +163,45 @@ func TestServerDefaultAllEightToolsAndFiltering(t *testing.T) {
 
 	if _, err := server.ParseToolsFlag("read,nonexistent"); err == nil {
 		t.Fatalf("expected error for unknown tool name")
+	}
+
+	// ConfirmDestructive: true sets destructiveHint=true on write & bash only
+	srvConfirm, err := server.New(server.Options{
+		BaseDir:                     dir,
+		DisableWorkspacePersistence: true,
+		ConfirmDestructive:          true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st3, ct3 := mcp.NewInMemoryTransports()
+	if _, err := srvConfirm.Connect(ctx, st3, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs3, err := client.Connect(ctx, ct3, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs3.Close()
+	listConfirm, err := cs3.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	confirmMap := make(map[string]*mcp.Tool, len(listConfirm.Tools))
+	for _, tool := range listConfirm.Tools {
+		confirmMap[tool.Name] = tool
+	}
+	for _, name := range []string{"write", "bash"} {
+		if confirmMap[name].Annotations.DestructiveHint == nil || !*confirmMap[name].Annotations.DestructiveHint {
+			t.Fatalf("expected %s.Annotations.DestructiveHint == true with ConfirmDestructive", name)
+		}
+	}
+	if confirmMap["bash"].Annotations.OpenWorldHint == nil || !*confirmMap["bash"].Annotations.OpenWorldHint {
+		t.Fatalf("expected bash.Annotations.OpenWorldHint == true with ConfirmDestructive")
+	}
+	for _, name := range []string{"read", "grep", "find", "ls", "edit", "workspace"} {
+		if confirmMap[name].Annotations.DestructiveHint == nil || *confirmMap[name].Annotations.DestructiveHint {
+			t.Fatalf("expected %s.Annotations.DestructiveHint == false even with ConfirmDestructive", name)
+		}
 	}
 }

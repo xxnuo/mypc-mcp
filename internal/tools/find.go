@@ -38,10 +38,11 @@ func RegisterFind(srv *mcp.Server, cfg Config) {
 			truncate.DefaultMaxBytes/1024,
 		),
 		Annotations: &mcp.ToolAnnotations{
-			Title:          "Find Files",
-			ReadOnlyHint:   true,
-			IdempotentHint: true,
-			OpenWorldHint:  boolPtr(false),
+			Title:           "Find Files",
+			ReadOnlyHint:    true,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  true,
+			OpenWorldHint:   boolPtr(false),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, input FindInput) (*mcp.CallToolResult, any, error) {
 		if strings.TrimSpace(input.Pattern) == "" {

@@ -136,10 +136,11 @@ func RegisterGrep(srv *mcp.Server, cfg Config) {
 			truncate.GrepMaxLineLength,
 		),
 		Annotations: &mcp.ToolAnnotations{
-			Title:          "Search File Contents",
-			ReadOnlyHint:   true,
-			IdempotentHint: true,
-			OpenWorldHint:  boolPtr(false),
+			Title:           "Search File Contents",
+			ReadOnlyHint:    true,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  true,
+			OpenWorldHint:   boolPtr(false),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, input GrepInput) (*mcp.CallToolResult, any, error) {
 		if input.Pattern == "" {

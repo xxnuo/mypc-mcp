@@ -11,9 +11,10 @@ import (
 
 // Config holds shared runtime configuration for all tools.
 type Config struct {
-	BaseDir    string
-	ShellMode  string // "builtin" or "native"
-	Workspaces *workspace.Store
+	BaseDir            string
+	ShellMode          string // "builtin" or "native"
+	Workspaces         *workspace.Store
+	ConfirmDestructive bool
 }
 
 func boolPtr(v bool) *bool {

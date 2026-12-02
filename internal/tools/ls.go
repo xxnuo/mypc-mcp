@@ -33,10 +33,11 @@ func RegisterLs(srv *mcp.Server, cfg Config) {
 			truncate.DefaultMaxBytes/1024,
 		),
 		Annotations: &mcp.ToolAnnotations{
-			Title:          "List Directory",
-			ReadOnlyHint:   true,
-			IdempotentHint: true,
-			OpenWorldHint:  boolPtr(false),
+			Title:           "List Directory",
+			ReadOnlyHint:    true,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  true,
+			OpenWorldHint:   boolPtr(false),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, input LsInput) (*mcp.CallToolResult, any, error) {
 		absPath, err := cfg.resolveDirPath(input.Workspace, input.Path)

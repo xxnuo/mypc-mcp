@@ -44,10 +44,11 @@ func RegisterRead(srv *mcp.Server, cfg Config) {
 			truncate.DefaultMaxBytes/1024,
 		),
 		Annotations: &mcp.ToolAnnotations{
-			Title:          "Read File",
-			ReadOnlyHint:   true,
-			IdempotentHint: true,
-			OpenWorldHint:  boolPtr(false),
+			Title:           "Read File",
+			ReadOnlyHint:    true,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  true,
+			OpenWorldHint:   boolPtr(false),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, input ReadInput) (*mcp.CallToolResult, any, error) {
 		if strings.TrimSpace(input.Path) == "" {

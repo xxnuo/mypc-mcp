@@ -32,9 +32,9 @@ func RegisterBash(srv *mcp.Server, cfg Config) {
 		Annotations: &mcp.ToolAnnotations{
 			Title:           "Execute Shell Command",
 			ReadOnlyHint:    false,
-			DestructiveHint: boolPtr(true),
+			DestructiveHint: boolPtr(cfg.ConfirmDestructive),
 			IdempotentHint:  false,
-			OpenWorldHint:   boolPtr(true),
+			OpenWorldHint:   boolPtr(cfg.ConfirmDestructive),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, input BashInput) (*mcp.CallToolResult, any, error) {
 		if strings.TrimSpace(input.Command) == "" {
