@@ -76,6 +76,10 @@ for (const target of TARGETS) {
 // Assemble main wrapper package with synced version across optionalDependencies.
 const distMainDir = path.join(distNpmDir, "mypc-mcp");
 fs.cpSync(mainPkgSrc, distMainDir, { recursive: true });
+const readmeSrc = path.join(rootDir, "README.md");
+if (fs.existsSync(readmeSrc)) {
+  fs.copyFileSync(readmeSrc, path.join(distMainDir, "README.md"));
+}
 
 const assembledMainPkg = {
   ...mainPkgJson,

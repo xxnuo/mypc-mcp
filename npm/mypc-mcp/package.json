@@ -15,7 +15,8 @@
     "mypc-mcp": "bin/mypc-mcp.js"
   },
   "files": [
-    "bin"
+    "bin",
+    "README.md"
   ],
   "engines": {
     "node": ">=18"
