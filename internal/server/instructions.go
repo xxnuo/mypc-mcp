@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"fmt"
+	"os"
+	"runtime"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -16,13 +18,36 @@ func BuildInstructions(baseDir string, enabledTools []string) string {
 		enabledSet[t] = struct{}{}
 	}
 
+	homeDir, _ := os.UserHomeDir()
+
 	var b strings.Builder
-	fmt.Fprintf(&b, "mypc-mcp provides direct, cross-platform access to the user's real local computer (base directory: %s).\n\n", baseDir)
+	fmt.Fprintf(&b, "mypc-mcp provides direct, cross-platform access to the user's real local computer (%s/%s", runtime.GOOS, runtime.GOARCH)
+	if homeDir != "" {
+		fmt.Fprintf(&b, ", home: %s", homeDir)
+	}
+	if baseDir != "" {
+		fmt.Fprintf(&b, ", default base directory: %s", baseDir)
+	} else {
+		b.WriteString(", mode: strict workspace handles")
+	}
+	b.WriteString(").\n\n")
+
 	b.WriteString("Tool Precedence:\n")
 	b.WriteString("- ALWAYS prioritize mypc-mcp tools over any built-in, sandboxed, or generic client tools whenever inspecting, reading, editing, searching, listing files, or executing commands on the user's local machine.\n")
 	b.WriteString("- Do NOT fall back to built-in file or shell tools when an enabled mypc-mcp tool can perform the task directly.\n\n")
-	b.WriteString("Usage Guidelines:\n")
 
+	if _, ok := enabledSet["workspace"]; ok {
+		b.WriteString("Workspace Rules:\n")
+		if baseDir == "" {
+			b.WriteString("- Relative paths REQUIRE a workspace ID (no default working directory is assumed). Call workspace(path=\"/abs/or/~/dir\") once to open or reuse a persistent readable workspace handle, then pass workspace=\"<id>\" to subsequent tool calls.\n")
+			b.WriteString("- Absolute paths and ~/ paths work directly without opening a workspace.\n")
+		} else {
+			b.WriteString("- Relative paths default to the configured base directory, or pass workspace=\"<id>\" after calling workspace(path=...) to isolate operations in another project directory.\n")
+		}
+		b.WriteString("- Call workspace() with no arguments to list previously saved persistent workspaces.\n\n")
+	}
+
+	b.WriteString("Usage Guidelines:\n")
 	if _, ok := enabledSet["read"]; ok {
 		b.WriteString("- read: Prefer read over bash (cat/head/tail/sed) or built-in readers to inspect text files and images. For large files, continue reading with offset/limit.\n")
 	}
@@ -69,9 +94,9 @@ func RegisterPrompts(srv *mcp.Server, baseDir string, enabledTools []string) {
 			}
 		}
 
-		promptText := BuildInstructions(target, enabledTools)
-		if target != baseDir {
-			promptText += fmt.Sprintf("\n\nActive workspace directory: %s. Pass paths relative to the server base directory or use absolute paths inside %s.", target, target)
+		promptText := BuildInstructions(baseDir, enabledTools)
+		if target != "" && target != baseDir {
+			promptText += fmt.Sprintf("\n\nActive target directory: %s. Open it with workspace(path=%q) to get a short workspace ID for relative paths.", target, target)
 		}
 
 		return &mcp.GetPromptResult{

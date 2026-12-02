@@ -7,16 +7,16 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xxnuo/mypc-mcp/internal/pathutil"
 	"github.com/xxnuo/mypc-mcp/internal/shell"
 	"github.com/xxnuo/mypc-mcp/internal/truncate"
 )
 
 // BashInput defines arguments for the bash tool.
 type BashInput struct {
-	Command string `json:"command" jsonschema:"Shell command to execute"`
-	Timeout int    `json:"timeout,omitempty" jsonschema:"Timeout in seconds (optional, default 120)"`
-	Cwd     string `json:"cwd,omitempty" jsonschema:"Working directory for the command (optional)"`
+	Workspace string `json:"workspace,omitempty" jsonschema:"Optional workspace ID from the workspace tool; required when cwd is omitted or relative unless --cwd is configured"`
+	Command   string `json:"command" jsonschema:"Shell command to execute"`
+	Timeout   int    `json:"timeout,omitempty" jsonschema:"Timeout in seconds (optional, default 120)"`
+	Cwd       string `json:"cwd,omitempty" jsonschema:"Working directory for the command (relative to workspace, ~, or absolute)"`
 }
 
 // RegisterBash registers the bash tool with the MCP server.
@@ -44,13 +44,9 @@ func RegisterBash(srv *mcp.Server, cfg Config) {
 			return errorResult("Invalid timeout: must be a positive number of seconds")
 		}
 
-		cwd := cfg.BaseDir
-		if strings.TrimSpace(input.Cwd) != "" {
-			resolved, err := pathutil.Resolve(cfg.BaseDir, input.Cwd)
-			if err != nil {
-				return errorResult(err.Error())
-			}
-			cwd = resolved
+		cwd, err := cfg.resolveDirPath(input.Workspace, input.Cwd)
+		if err != nil {
+			return errorResult(err.Error())
 		}
 
 		timeout := shell.DefaultTimeout

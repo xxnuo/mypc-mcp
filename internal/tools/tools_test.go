@@ -15,15 +15,16 @@ import (
 	"github.com/xxnuo/mypc-mcp/internal/server"
 )
 
-func connectTestClient(t *testing.T, baseDir string, enabled ...string) *mcp.ClientSession {
+func connectTestClientWithOpts(t *testing.T, opts server.Options) *mcp.ClientSession {
 	t.Helper()
 	ctx := context.Background()
-	srv, err := server.New(server.Options{
-		Version:      "test",
-		BaseDir:      baseDir,
-		ShellMode:    "builtin",
-		EnabledTools: enabled,
-	})
+	if opts.Version == "" {
+		opts.Version = "test"
+	}
+	if opts.ShellMode == "" {
+		opts.ShellMode = "builtin"
+	}
+	srv, err := server.New(opts)
 	if err != nil {
 		t.Fatalf("server.New failed: %v", err)
 	}
@@ -42,6 +43,15 @@ func connectTestClient(t *testing.T, baseDir string, enabled ...string) *mcp.Cli
 		_ = cs.Close()
 	})
 	return cs
+}
+
+func connectTestClient(t *testing.T, baseDir string, enabled ...string) *mcp.ClientSession {
+	t.Helper()
+	return connectTestClientWithOpts(t, server.Options{
+		BaseDir:                     baseDir,
+		EnabledTools:                enabled,
+		DisableWorkspacePersistence: true,
+	})
 }
 
 func callToolText(t *testing.T, cs *mcp.ClientSession, name string, args map[string]any) (string, bool) {
@@ -382,5 +392,127 @@ func TestGrepFindLsTools(t *testing.T) {
 	txt, isErr = callToolText(t, cs, "ls", map[string]any{"limit": 2})
 	if isErr || !strings.Contains(txt, "2 entries limit reached. Use limit=4 for more") {
 		t.Fatalf("expected ls limit notice, got isErr=%v text=%q", isErr, txt)
+	}
+}
+
+func TestWorkspaceToolStrictAndPersistence(t *testing.T) {
+	root := t.TempDir()
+	wsFile := filepath.Join(root, "state", "workspaces.json")
+	projA := filepath.Join(root, "one", "projA")
+	projACollision := filepath.Join(root, "two", "projA")
+	projB := filepath.Join(root, "projB")
+	for _, d := range []string{projA, projACollision, filepath.Join(projB, "sub")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Strict mode (BaseDir == "") + persistent workspaces.json
+	cs := connectTestClientWithOpts(t, server.Options{
+		WorkspaceFile: wsFile,
+	})
+
+	// 1. Relative / empty paths without workspace must fail in strict mode
+	for _, tc := range []struct {
+		tool string
+		args map[string]any
+	}{
+		{"read", map[string]any{"path": "a.txt"}},
+		{"write", map[string]any{"path": "a.txt", "content": "x"}},
+		{"ls", map[string]any{}},
+		{"find", map[string]any{"pattern": "*.txt"}},
+		{"grep", map[string]any{"pattern": "x"}},
+		{"bash", map[string]any{"command": "pwd"}},
+	} {
+		txt, isErr := callToolText(t, cs, tc.tool, tc.args)
+		if !isErr || !strings.Contains(txt, "workspace") {
+			t.Fatalf("expected strict workspace error for %s(%v), got isErr=%v text=%q", tc.tool, tc.args, isErr, txt)
+		}
+	}
+
+	// 2. Absolute paths work directly without opening a workspace
+	absDirect := filepath.Join(root, "direct.txt")
+	if txt, isErr := callToolText(t, cs, "write", map[string]any{"path": absDirect, "content": "direct-ok"}); isErr {
+		t.Fatalf("direct abs write failed: %s", txt)
+	}
+	if txt, isErr := callToolText(t, cs, "read", map[string]any{"path": absDirect}); isErr || txt != "direct-ok" {
+		t.Fatalf("direct abs read failed: isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, cs, "ls", map[string]any{"path": root}); isErr || !strings.Contains(txt, "direct.txt") {
+		t.Fatalf("direct abs ls failed: isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, cs, "bash", map[string]any{"command": "pwd", "cwd": projB}); isErr || !strings.Contains(txt, "projB") {
+		t.Fatalf("direct abs bash cwd failed: isErr=%v text=%q", isErr, txt)
+	}
+
+	// 3. Readable ID derivation (1.A), idempotency, collision suffix, custom ID & conflict rejection
+	txt, isErr := callToolText(t, cs, "workspace", map[string]any{"path": projA})
+	if isErr || !strings.Contains(txt, `Opened workspace "projA"`) {
+		t.Fatalf("expected projA handle, got isErr=%v text=%q", isErr, txt)
+	}
+	txt, isErr = callToolText(t, cs, "workspace", map[string]any{"path": projA})
+	if isErr || !strings.Contains(txt, `Using existing workspace "projA"`) {
+		t.Fatalf("expected idempotent projA reuse, got isErr=%v text=%q", isErr, txt)
+	}
+	txt, isErr = callToolText(t, cs, "workspace", map[string]any{"path": projACollision})
+	if isErr || !strings.Contains(txt, `Opened workspace "projA-2"`) {
+		t.Fatalf("expected collision disambiguation projA-2, got isErr=%v text=%q", isErr, txt)
+	}
+	txt, isErr = callToolText(t, cs, "workspace", map[string]any{"path": projB, "id": "b"})
+	if isErr || !strings.Contains(txt, `Opened workspace "b"`) {
+		t.Fatalf("expected custom ID b, got isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, cs, "workspace", map[string]any{"path": projACollision, "id": "b"}); !isErr || !strings.Contains(txt, "already bound") {
+		t.Fatalf("expected ID conflict error, got isErr=%v text=%q", isErr, txt)
+	}
+
+	// 4. Interleaved isolated operations across workspaces projA and b
+	if txt, isErr := callToolText(t, cs, "write", map[string]any{"workspace": "projA", "path": "note.txt", "content": "from-A\n"}); isErr {
+		t.Fatalf("write in projA failed: %s", txt)
+	}
+	if txt, isErr := callToolText(t, cs, "write", map[string]any{"workspace": "b", "path": "sub/note.txt", "content": "from-B\n"}); isErr {
+		t.Fatalf("write in b failed: %s", txt)
+	}
+	if txt, isErr := callToolText(t, cs, "edit", map[string]any{"workspace": "projA", "path": "note.txt", "oldText": "from-A", "newText": "edited-A"}); isErr {
+		t.Fatalf("edit in projA failed: %s", txt)
+	}
+	if txt, isErr := callToolText(t, cs, "read", map[string]any{"workspace": "b", "path": "sub/note.txt"}); isErr || txt != "from-B\n" {
+		t.Fatalf("isolation check failed in b: isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, cs, "grep", map[string]any{"workspace": "projA", "pattern": "edited-A"}); isErr || !strings.Contains(txt, "note.txt:1: edited-A") {
+		t.Fatalf("grep in projA failed: isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, cs, "find", map[string]any{"workspace": "b", "pattern": "*.txt"}); isErr || !strings.Contains(txt, "sub/note.txt") {
+		t.Fatalf("find in b failed: isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, cs, "ls", map[string]any{"workspace": "projA"}); isErr || !strings.Contains(txt, "note.txt") {
+		t.Fatalf("ls in projA failed: isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, cs, "bash", map[string]any{"workspace": "b", "cwd": "sub", "command": "pwd"}); isErr || !strings.Contains(txt, filepath.Join("projB", "sub")) {
+		t.Fatalf("bash workspace+relative cwd failed: isErr=%v text=%q", isErr, txt)
+	}
+
+	// Unknown workspace error lists active workspaces
+	if txt, isErr := callToolText(t, cs, "read", map[string]any{"workspace": "nope", "path": "note.txt"}); !isErr || !strings.Contains(txt, "projA") {
+		t.Fatalf("expected active workspaces hint in error, got isErr=%v text=%q", isErr, txt)
+	}
+
+	// 5. Persistence across server restarts (2.B)
+	csReloaded := connectTestClientWithOpts(t, server.Options{
+		WorkspaceFile: wsFile,
+	})
+	if txt, isErr := callToolText(t, csReloaded, "workspace", map[string]any{}); isErr || !strings.Contains(txt, "projA ->") || !strings.Contains(txt, "b ->") {
+		t.Fatalf("expected persisted workspaces on restart, got isErr=%v text=%q", isErr, txt)
+	}
+	if txt, isErr := callToolText(t, csReloaded, "read", map[string]any{"workspace": "projA", "path": "note.txt"}); isErr || txt != "edited-A\n" {
+		t.Fatalf("expected read via persisted workspace ID, got isErr=%v text=%q", isErr, txt)
+	}
+
+	// 6. Close workspace removes it from memory and disk
+	if txt, isErr := callToolText(t, csReloaded, "workspace", map[string]any{"action": "close", "id": "projA"}); isErr || !strings.Contains(txt, `Closed workspace "projA"`) {
+		t.Fatalf("close workspace failed: isErr=%v text=%q", isErr, txt)
+	}
+	if _, isErr := callToolText(t, csReloaded, "read", map[string]any{"workspace": "projA", "path": "note.txt"}); !isErr {
+		t.Fatalf("expected error reading from closed workspace")
 	}
 }

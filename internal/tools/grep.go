@@ -18,7 +18,6 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/boyter/gocodewalker"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xxnuo/mypc-mcp/internal/pathutil"
 	"github.com/xxnuo/mypc-mcp/internal/truncate"
 )
 
@@ -26,8 +25,9 @@ const defaultGrepLimit = 100
 
 // GrepInput defines arguments for the grep tool.
 type GrepInput struct {
+	Workspace  string `json:"workspace,omitempty" jsonschema:"Optional workspace ID from the workspace tool; required when path is omitted or relative unless --cwd is configured"`
 	Pattern    string `json:"pattern" jsonschema:"Search pattern (regex or literal string)"`
-	Path       string `json:"path,omitempty" jsonschema:"Directory or file to search (default: current directory)"`
+	Path       string `json:"path,omitempty" jsonschema:"Directory or file to search (relative to workspace, ~, or absolute)"`
 	Glob       string `json:"glob,omitempty" jsonschema:"Filter files by glob pattern relative to path, e.g. 'src/**/*.ts'. Without '/', e.g. '*.ts', it matches file names at any depth"`
 	IgnoreCase bool   `json:"ignoreCase,omitempty" jsonschema:"Case-insensitive search (default: false)"`
 	Literal    bool   `json:"literal,omitempty" jsonschema:"Treat pattern as literal string instead of regex (default: false)"`
@@ -156,11 +156,7 @@ func RegisterGrep(srv *mcp.Server, cfg Config) {
 			return errorResult(fmt.Sprintf("Invalid glob pattern: %v", err))
 		}
 
-		searchTarget := input.Path
-		if strings.TrimSpace(searchTarget) == "" {
-			searchTarget = "."
-		}
-		absPath, err := pathutil.Resolve(cfg.BaseDir, searchTarget)
+		absPath, err := cfg.resolveDirPath(input.Workspace, input.Path)
 		if err != nil {
 			return errorResult(err.Error())
 		}

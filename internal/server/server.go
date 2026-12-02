@@ -2,23 +2,25 @@ package server
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/xxnuo/mypc-mcp/internal/tools"
+	"github.com/xxnuo/mypc-mcp/internal/workspace"
 )
 
-// AllTools defines the default Pi-aligned toolset (all 7 enabled by default).
-var AllTools = []string{"read", "write", "edit", "bash", "grep", "find", "ls"}
+// AllTools defines the default Pi-aligned toolset + workspace handle manager (all 8 enabled by default).
+var AllTools = []string{"workspace", "read", "write", "edit", "bash", "grep", "find", "ls"}
 
 // Options configures the MCP server.
 type Options struct {
-	Version      string
-	BaseDir      string
-	ShellMode    string
-	EnabledTools []string
+	Version                     string
+	BaseDir                     string
+	ShellMode                   string
+	EnabledTools                []string
+	WorkspaceFile               string
+	DisableWorkspacePersistence bool
 }
 
 // ParseToolsFlag splits and validates a comma-separated list of tool names.
@@ -56,15 +58,20 @@ func ParseToolsFlag(raw string) ([]string, error) {
 
 // New creates an MCP server with the configured tools registered.
 func New(opts Options) (*mcp.Server, error) {
-	baseDir := opts.BaseDir
-	if strings.TrimSpace(baseDir) == "" {
+	var absBase string
+	if strings.TrimSpace(opts.BaseDir) != "" {
 		var err error
-		baseDir, err = os.Getwd()
+		absBase, err = filepath.Abs(opts.BaseDir)
 		if err != nil {
 			return nil, err
 		}
 	}
-	absBase, err := filepath.Abs(baseDir)
+
+	wsStore, err := workspace.New(workspace.Options{
+		DefaultDir:         absBase,
+		FilePath:           opts.WorkspaceFile,
+		DisablePersistence: opts.DisableWorkspacePersistence,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -94,12 +101,15 @@ func New(opts Options) (*mcp.Server, error) {
 	RegisterPrompts(srv, absBase, enabled)
 
 	cfg := tools.Config{
-		BaseDir:   absBase,
-		ShellMode: shellMode,
+		BaseDir:    absBase,
+		ShellMode:  shellMode,
+		Workspaces: wsStore,
 	}
 
 	for _, name := range enabled {
 		switch name {
+		case "workspace":
+			tools.RegisterWorkspace(srv, cfg)
 		case "read":
 			tools.RegisterRead(srv, cfg)
 		case "write":

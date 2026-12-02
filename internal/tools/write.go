@@ -9,13 +9,13 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/xxnuo/mypc-mcp/internal/filelock"
-	"github.com/xxnuo/mypc-mcp/internal/pathutil"
 )
 
 // WriteInput defines arguments for the write tool.
 type WriteInput struct {
-	Path    string `json:"path" jsonschema:"Path to the file to write (relative or absolute)"`
-	Content string `json:"content" jsonschema:"Content to write to the file"`
+	Workspace string `json:"workspace,omitempty" jsonschema:"Optional workspace ID from the workspace tool; required for relative paths unless --cwd is configured"`
+	Path      string `json:"path" jsonschema:"Path to the file to write (relative to workspace, ~, or absolute)"`
+	Content   string `json:"content" jsonschema:"Content to write to the file"`
 }
 
 // RegisterWrite registers the write tool with the MCP server.
@@ -36,7 +36,7 @@ func RegisterWrite(srv *mcp.Server, cfg Config) {
 			return errorResult("path is required")
 		}
 
-		absPath, err := pathutil.Resolve(cfg.BaseDir, input.Path)
+		absPath, err := cfg.resolveFilePath(input.Workspace, input.Path, false)
 		if err != nil {
 			return errorResult(err.Error())
 		}

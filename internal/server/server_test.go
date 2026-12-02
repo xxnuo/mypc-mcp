@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"context"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -10,14 +11,15 @@ import (
 	"github.com/xxnuo/mypc-mcp/internal/server"
 )
 
-func TestServerDefaultAllSevenToolsAndFiltering(t *testing.T) {
+func TestServerDefaultAllEightToolsAndFiltering(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 
-	// Default: all 7 tools enabled
+	// Default: all 8 tools enabled (with explicit BaseDir)
 	srv, err := server.New(server.Options{
-		Version: "0.1.0",
-		BaseDir: dir,
+		Version:                     "0.1.1",
+		BaseDir:                     dir,
+		DisableWorkspacePersistence: true,
 	})
 	if err != nil {
 		t.Fatalf("server.New failed: %v", err)
@@ -59,9 +61,12 @@ func TestServerDefaultAllSevenToolsAndFiltering(t *testing.T) {
 	if toolMap["bash"].Annotations.ReadOnlyHint {
 		t.Fatalf("expected bash.Annotations.ReadOnlyHint == false")
 	}
+	if toolMap["workspace"].Annotations.ReadOnlyHint {
+		t.Fatalf("expected workspace.Annotations.ReadOnlyHint == false")
+	}
 
 	sort.Strings(got)
-	want := []string{"bash", "edit", "find", "grep", "ls", "read", "write"}
+	want := []string{"bash", "edit", "find", "grep", "ls", "read", "workspace", "write"}
 	if len(got) != len(want) {
 		t.Fatalf("expected %v, got %v", want, got)
 	}
@@ -94,14 +99,38 @@ func TestServerDefaultAllSevenToolsAndFiltering(t *testing.T) {
 		t.Fatalf("unexpected prompt message content: %#v", promptRes.Messages[0].Content)
 	}
 
+	// Strict mode instructions check (BaseDir == "")
+	srvStrict, err := server.New(server.Options{
+		DisableWorkspacePersistence: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stStrict, ctStrict := mcp.NewInMemoryTransports()
+	if _, err := srvStrict.Connect(ctx, stStrict, nil); err != nil {
+		t.Fatal(err)
+	}
+	csStrict, err := client.Connect(ctx, ctStrict, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer csStrict.Close()
+	strictInstr := csStrict.InitializeResult().Instructions
+	if !strings.Contains(strictInstr, "strict workspace handles") ||
+		!strings.Contains(strictInstr, "REQUIRE a workspace ID") ||
+		!strings.Contains(strictInstr, runtime.GOOS+"/"+runtime.GOARCH) {
+		t.Fatalf("unexpected strict instructions: %q", strictInstr)
+	}
+
 	// Filtered: read-only subset
 	enabled, err := server.ParseToolsFlag("read,grep,find,ls")
 	if err != nil {
 		t.Fatal(err)
 	}
 	srvRO, err := server.New(server.Options{
-		BaseDir:      dir,
-		EnabledTools: enabled,
+		BaseDir:                     dir,
+		EnabledTools:                enabled,
+		DisableWorkspacePersistence: true,
 	})
 	if err != nil {
 		t.Fatal(err)

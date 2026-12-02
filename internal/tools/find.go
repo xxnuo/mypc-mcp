@@ -14,7 +14,6 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/boyter/gocodewalker"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xxnuo/mypc-mcp/internal/pathutil"
 	"github.com/xxnuo/mypc-mcp/internal/truncate"
 )
 
@@ -22,9 +21,10 @@ const defaultFindLimit = 1000
 
 // FindInput defines arguments for the find tool.
 type FindInput struct {
-	Pattern string `json:"pattern" jsonschema:"Glob pattern relative to the search directory, e.g. 'src/**/*.ts'. Without '/', e.g. '*.ts', it matches file names at any depth"`
-	Path    string `json:"path,omitempty" jsonschema:"Directory to search in (default: current directory)"`
-	Limit   int    `json:"limit,omitempty" jsonschema:"Maximum number of results (default: 1000)"`
+	Workspace string `json:"workspace,omitempty" jsonschema:"Optional workspace ID from the workspace tool; required when path is omitted or relative unless --cwd is configured"`
+	Pattern   string `json:"pattern" jsonschema:"Glob pattern relative to the search directory, e.g. 'src/**/*.ts'. Without '/', e.g. '*.ts', it matches file names at any depth"`
+	Path      string `json:"path,omitempty" jsonschema:"Directory to search in (relative to workspace, ~, or absolute)"`
+	Limit     int    `json:"limit,omitempty" jsonschema:"Maximum number of results (default: 1000)"`
 }
 
 // RegisterFind registers the find tool with the MCP server.
@@ -48,11 +48,7 @@ func RegisterFind(srv *mcp.Server, cfg Config) {
 			return errorResult("pattern is required")
 		}
 
-		searchTarget := input.Path
-		if strings.TrimSpace(searchTarget) == "" {
-			searchTarget = "."
-		}
-		absPath, err := pathutil.Resolve(cfg.BaseDir, searchTarget)
+		absPath, err := cfg.resolveDirPath(input.Workspace, input.Path)
 		if err != nil {
 			return errorResult(err.Error())
 		}

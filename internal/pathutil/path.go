@@ -48,6 +48,19 @@ func Expand(inputPath string) (string, error) {
 	return p, nil
 }
 
+// IsAbsoluteOrHome reports whether inputPath is an absolute path or starts with '~'.
+func IsAbsoluteOrHome(inputPath string) bool {
+	p := strings.TrimPrefix(strings.TrimSpace(inputPath), "@")
+	p = normalizeUnicodeSpaces(p)
+	if p == "" {
+		return false
+	}
+	if p == "~" || strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`) {
+		return true
+	}
+	return filepath.IsAbs(p)
+}
+
 // Resolve resolves inputPath relative to baseDir and returns an absolute cleaned path.
 func Resolve(baseDir, inputPath string) (string, error) {
 	if strings.TrimSpace(inputPath) == "" {

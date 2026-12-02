@@ -8,16 +8,16 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/xxnuo/mypc-mcp/internal/filelock"
-	"github.com/xxnuo/mypc-mcp/internal/pathutil"
 )
 
 // EditInput defines arguments for the edit tool, supporting both Pi's edits[]
 // array and single-edit oldText/newText fields.
 type EditInput struct {
-	Path    string     `json:"path" jsonschema:"Path to the file to edit (relative or absolute)"`
-	Edits   []EditItem `json:"edits,omitempty" jsonschema:"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits."`
-	OldText string     `json:"oldText,omitempty" jsonschema:"Exact text for a single targeted replacement (optional alternative to edits)"`
-	NewText string     `json:"newText,omitempty" jsonschema:"Replacement text for oldText (optional alternative to edits)"`
+	Workspace string     `json:"workspace,omitempty" jsonschema:"Optional workspace ID from the workspace tool; required for relative paths unless --cwd is configured"`
+	Path      string     `json:"path" jsonschema:"Path to the file to edit (relative to workspace, ~, or absolute)"`
+	Edits     []EditItem `json:"edits,omitempty" jsonschema:"One or more targeted replacements. Each edit is matched against the original file, not incrementally. Do not include overlapping or nested edits."`
+	OldText   string     `json:"oldText,omitempty" jsonschema:"Exact text for a single targeted replacement (optional alternative to edits)"`
+	NewText   string     `json:"newText,omitempty" jsonschema:"Replacement text for oldText (optional alternative to edits)"`
 }
 
 // RegisterEdit registers the edit tool with the MCP server.
@@ -50,7 +50,7 @@ func RegisterEdit(srv *mcp.Server, cfg Config) {
 			return errorResult("Edit tool input is invalid. edits must contain at least one replacement.")
 		}
 
-		absPath, err := pathutil.Resolve(cfg.BaseDir, input.Path)
+		absPath, err := cfg.resolveFilePath(input.Workspace, input.Path, false)
 		if err != nil {
 			return errorResult(err.Error())
 		}

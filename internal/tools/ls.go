@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xxnuo/mypc-mcp/internal/pathutil"
 	"github.com/xxnuo/mypc-mcp/internal/truncate"
 )
 
@@ -18,8 +17,9 @@ const defaultLsLimit = 500
 
 // LsInput defines arguments for the ls tool.
 type LsInput struct {
-	Path  string `json:"path,omitempty" jsonschema:"Directory to list (default: current directory)"`
-	Limit int    `json:"limit,omitempty" jsonschema:"Maximum number of entries to return (default: 500)"`
+	Workspace string `json:"workspace,omitempty" jsonschema:"Optional workspace ID from the workspace tool; required when path is omitted or relative unless --cwd is configured"`
+	Path      string `json:"path,omitempty" jsonschema:"Directory to list (relative to workspace, ~, or absolute)"`
+	Limit     int    `json:"limit,omitempty" jsonschema:"Maximum number of entries to return (default: 500)"`
 }
 
 // RegisterLs registers the ls tool with the MCP server.
@@ -39,12 +39,7 @@ func RegisterLs(srv *mcp.Server, cfg Config) {
 			OpenWorldHint:  boolPtr(false),
 		},
 	}, func(ctx context.Context, req *mcp.CallToolRequest, input LsInput) (*mcp.CallToolResult, any, error) {
-		target := input.Path
-		if strings.TrimSpace(target) == "" {
-			target = "."
-		}
-
-		absPath, err := pathutil.Resolve(cfg.BaseDir, target)
+		absPath, err := cfg.resolveDirPath(input.Workspace, input.Path)
 		if err != nil {
 			return errorResult(err.Error())
 		}

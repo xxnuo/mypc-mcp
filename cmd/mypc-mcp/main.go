@@ -25,12 +25,13 @@ func main() {
 	log.SetOutput(os.Stderr)
 
 	var (
-		cwdFlag     = flag.String("cwd", "", "Base working directory (default: current working directory)")
-		toolsFlag   = flag.String("tools", strings.Join(server.AllTools, ","), "Comma-separated tools to enable")
-		shellFlag   = flag.String("shell", "builtin", "Shell backend: builtin (pure Go bash) or native (OS shell)")
-		httpAddr    = flag.String("http", "", "Listen address for Streamable HTTP mode, e.g. 127.0.0.1:8080 (default: stdio)")
-		tokenFlag   = flag.String("token", "", "Optional Bearer token required in --http mode")
-		showVersion = flag.Bool("version", false, "Print version and exit")
+		cwdFlag           = flag.String("cwd", "", "Optional default base directory for relative paths (when omitted, relative paths require a workspace ID)")
+		workspaceFileFlag = flag.String("workspace-file", "", "Path to persistent workspace registry JSON (default: user config dir/mypc-mcp/workspaces.json)")
+		toolsFlag         = flag.String("tools", strings.Join(server.AllTools, ","), "Comma-separated tools to enable")
+		shellFlag         = flag.String("shell", "builtin", "Shell backend: builtin (pure Go bash) or native (OS shell)")
+		httpAddr          = flag.String("http", "", "Listen address for Streamable HTTP mode, e.g. 127.0.0.1:8080 (default: stdio)")
+		tokenFlag         = flag.String("token", "", "Optional Bearer token required in --http mode")
+		showVersion       = flag.Bool("version", false, "Print version and exit")
 	)
 	flag.Parse()
 
@@ -52,10 +53,11 @@ func main() {
 	}
 
 	srv, err := server.New(server.Options{
-		Version:      version,
-		BaseDir:      *cwdFlag,
-		ShellMode:    shellMode,
-		EnabledTools: enabledTools,
+		Version:       version,
+		BaseDir:       *cwdFlag,
+		ShellMode:     shellMode,
+		EnabledTools:  enabledTools,
+		WorkspaceFile: *workspaceFileFlag,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error initializing server: %v\n", err)

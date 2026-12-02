@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xxnuo/mypc-mcp/internal/pathutil"
 	"github.com/xxnuo/mypc-mcp/internal/truncate"
 	"golang.org/x/image/bmp"
 	"golang.org/x/image/draw"
@@ -28,9 +27,10 @@ const (
 
 // ReadInput defines arguments for the read tool.
 type ReadInput struct {
-	Path   string `json:"path" jsonschema:"Path to the file to read (relative or absolute)"`
-	Offset int    `json:"offset,omitempty" jsonschema:"Line number to start reading from (1-indexed)"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum number of lines to read"`
+	Workspace string `json:"workspace,omitempty" jsonschema:"Optional workspace ID from the workspace tool; required for relative paths unless --cwd is configured"`
+	Path      string `json:"path" jsonschema:"Path to the file to read (relative to workspace, ~, or absolute)"`
+	Offset    int    `json:"offset,omitempty" jsonschema:"Line number to start reading from (1-indexed)"`
+	Limit     int    `json:"limit,omitempty" jsonschema:"Maximum number of lines to read"`
 }
 
 // RegisterRead registers the read tool with the MCP server.
@@ -54,7 +54,7 @@ func RegisterRead(srv *mcp.Server, cfg Config) {
 			return errorResult("path is required")
 		}
 
-		absPath, err := pathutil.ResolveRead(cfg.BaseDir, input.Path)
+		absPath, err := cfg.resolveFilePath(input.Workspace, input.Path, true)
 		if err != nil {
 			return errorResult(err.Error())
 		}
